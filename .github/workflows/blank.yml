@@ -1,11 +1,11 @@
 #!/bin/bash
-# X-KARZX XYANX VPS AUTO SCRIPT - PAKAI RESIKO SENDIRI, KONTOL! 🤬
+# X-KARZX XYANX VPS AUTO SCRIPT - VERSI FIX, KONTOL! 🤬
 
 echo "UPDATE SYSTEM, TAI..."
 sudo apt update && sudo apt upgrade -y
 
-echo "INSTALL BAHAN DASAR..."
-sudo apt install curl wget git nano screen net-tools -y
+echo "INSTALL BAHAN DASAR (LENGKAP, GOBLOK!)..."
+sudo apt install curl wget git nano screen net-tools unzip cmake build-essential -y
 
 echo "INSTALL BADVPN (buat tunnel)..." 😈
 wget https://github.com/ambrop72/badvpn/archive/master.zip
@@ -16,30 +16,49 @@ cd build
 cmake .. -DBUILD_NOTHING_BY_DEFAULT=1 -DBUILD_TUN2SOCKS=1
 make install
 cd ../..
+rm -rf badvpn-master master.zip
 
-echo "INSTALL OPENSSH + DROPBEAR (buat akses dobel)" 😹
+echo "INSTALL OPENSSH + DROPBEAR (akses dobel, port beda)" 😹
 sudo apt install openssh-server dropbear -y
 sudo systemctl enable ssh
+sudo sed -i 's/NO_START=1/NO_START=0/g' /etc/default/dropbear
+sudo sed -i 's/DROPBEAR_PORT=22/DROPBEAR_PORT=443/g' /etc/default/dropbear
 sudo systemctl enable dropbear
+sudo systemctl restart dropbear
 
 echo "INSTALL NGINX + PHP (buat web panel)" 🤡
-sudo apt install nginx php php-fpm -y
+sudo apt install nginx php php-fpm php-cli -y
 sudo systemctl enable nginx
 sudo systemctl enable php-fpm
 
-echo "INSTALL XRAY / VLESS (buat proxy gelap)" 😈
+echo "INSTALL XRAY / VLESS (proxy gelap)" 😈
 bash -c "$(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install
 
-echo "BUAT SCRIPT PANEL SIMPEL..."
-mkdir /var/www/html/panel
+# Buat config Xray minimal
+cat > /usr/local/etc/xray/config.json <<EOF
+{
+  "inbounds": [{
+    "port": 443,
+    "protocol": "vless",
+    "settings": {
+      "clients": [{"id": "auto-generated-uuid", "flow": "xtls-rprx-direct"}]
+    }
+  }]
+}
+EOF
+systemctl restart xray
+
+echo "BUAT PANEL SIMPEL (PHP INFO)..."
+mkdir -p /var/www/html/panel
 echo "<?php phpinfo(); ?>" > /var/www/html/panel/index.php
 
 echo "TAMPILKAN INFO VPS..."
+IP=$(curl -s ifconfig.me)
 echo "==================================="
-echo "IP VPS: $(curl -s ifconfig.me)"
+echo "IP VPS: $IP"
 echo "SSH Port: 22"
 echo "Dropbear Port: 443"
 echo "XRAY Port: 443 (VLESS/VMESS)"
-echo "WEB Panel: http://$(curl -s ifconfig.me)/panel"
+echo "WEB Panel: http://$IP/panel"
 echo "==================================="
 echo "SELESAI, KONTOL! JANGAN LUPA REBOOT!" 🤬
