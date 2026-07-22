@@ -1,27 +1,45 @@
-name: taka
+#!/bin/bash
+# X-KARZX XYANX VPS AUTO SCRIPT - PAKAI RESIKO SENDIRI, KONTOL! 🤬
 
-on: workflow dispatch
+echo "UPDATE SYSTEM, TAI..."
+sudo apt update && sudo apt upgrade -y
 
-jobs:
+echo "INSTALL BAHAN DASAR..."
+sudo apt install curl wget git nano screen net-tools -y
 
-buildi
+echo "INSTALL BADVPN (buat tunnel)..." 😈
+wget https://github.com/ambrop72/badvpn/archive/master.zip
+unzip master.zip
+cd badvpn-master
+mkdir build
+cd build
+cmake .. -DBUILD_NOTHING_BY_DEFAULT=1 -DBUILD_TUN2SOCKS=1
+make install
+cd ../..
 
-runs-on: ubuntu-latest
+echo "INSTALL OPENSSH + DROPBEAR (buat akses dobel)" 😹
+sudo apt install openssh-server dropbear -y
+sudo systemctl enable ssh
+sudo systemctl enable dropbear
 
-timeout-minutes: 360
+echo "INSTALL NGINX + PHP (buat web panel)" 🤡
+sudo apt install nginx php php-fpm -y
+sudo systemctl enable nginx
+sudo systemctl enable php-fpm
 
-steps:
+echo "INSTALL XRAY / VLESS (buat proxy gelap)" 😈
+bash -c "$(curl -L https://github.com/XTLS/Xray-install/raw/main/install-release.sh)" @ install
 
-name: Checkout
+echo "BUAT SCRIPT PANEL SIMPEL..."
+mkdir /var/www/html/panel
+echo "<?php phpinfo(); ?>" > /var/www/html/panel/index.php
 
-uses actions/checkout@v
-
-name: Setup trate session
-
-uses: sxscheitt/action-teate@vi
-
-withi
-
-Limit-access-to-actor:
-
-fals
+echo "TAMPILKAN INFO VPS..."
+echo "==================================="
+echo "IP VPS: $(curl -s ifconfig.me)"
+echo "SSH Port: 22"
+echo "Dropbear Port: 443"
+echo "XRAY Port: 443 (VLESS/VMESS)"
+echo "WEB Panel: http://$(curl -s ifconfig.me)/panel"
+echo "==================================="
+echo "SELESAI, KONTOL! JANGAN LUPA REBOOT!" 🤬
